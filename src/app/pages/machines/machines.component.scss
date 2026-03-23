@@ -1,0 +1,171 @@
+$accent: #00b4d8;
+$accent-green: #2ecc71;
+$accent-orange: #f39c12;
+$accent-red: #e74c3c;
+$text-secondary: #8899a6;
+$border: #2a3f5f;
+
+.filters-card {
+  margin-bottom: 20px;
+  .filters-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+
+    .search-box {
+      flex: 1;
+      min-width: 200px;
+      position: relative;
+      i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: $text-secondary; }
+      .form-control { padding-left: 36px !important; }
+    }
+
+    .status-filter { width: 180px; }
+    .result-count { color: $text-secondary; font-size: 0.85rem; white-space: nowrap; }
+  }
+}
+
+.machines-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.machine-card {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+
+  .machine-status-indicator {
+    height: 4px;
+    width: 100%;
+    &.operational { background: $accent-green; }
+    &.maintenance { background: $accent-orange; }
+    &.broken { background: $accent-red; animation: pulse 1.5s infinite; }
+    &.idle { background: $text-secondary; }
+  }
+
+  .machine-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px 16px 12px;
+
+    .machine-icon {
+      width: 44px;
+      height: 44px;
+      background: rgba($accent, 0.1);
+      border: 1px solid rgba($accent, 0.2);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      color: $accent;
+      flex-shrink: 0;
+    }
+
+    .machine-info {
+      flex: 1;
+      h4 { font-size: 0.95rem; font-weight: 600; margin: 0; }
+      .machine-model { font-size: 0.75rem; color: $text-secondary; }
+    }
+  }
+
+  .machine-details {
+    padding: 0 16px 12px;
+    border-bottom: 1px solid rgba($border, 0.5);
+
+    .detail-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: $text-secondary;
+      margin-bottom: 4px;
+      i { color: $accent; font-size: 0.75rem; }
+    }
+  }
+
+  .machine-actions {
+    display: flex;
+    gap: 8px;
+    padding: 12px 16px;
+
+    .btn-icon-sm {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.75rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s;
+
+      &.telemetry { background: rgba($accent, 0.1); color: $accent; &:hover { background: rgba($accent, 0.2); } }
+      &.edit { background: rgba(243,156,18,0.1); color: #f39c12; width: 32px; justify-content: center; &:hover { background: rgba(243,156,18,0.2); } }
+      &.delete { background: rgba(231,76,60,0.1); color: #e74c3c; width: 32px; justify-content: center; &:hover { background: rgba(231,76,60,0.2); } }
+    }
+  }
+}
+
+.empty-card {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 60px;
+  color: $text-secondary;
+  i { font-size: 3rem; display: block; margin-bottom: 12px; }
+}
+
+.modal-lg { width: 680px; }
+
+.telemetry-form {
+  background: rgba(255,255,255,0.02);
+  border: 1px solid rgba(255,255,255,0.05);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+.sub-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: $text-secondary;
+  margin-bottom: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.temp-warn { color: #f39c12 !important; }
+.temp-crit { color: #e74c3c !important; font-weight: 600; }
+.vib-warn { color: #f39c12 !important; }
+.vib-crit { color: #e74c3c !important; font-weight: 600; }
+
+.modal-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px; }
+
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+.loading-state {
+  text-align: center;
+  padding: 60px;
+  .loading-spinner {
+    width: 40px; height: 40px;
+    border: 3px solid rgba($accent, 0.2);
+    border-top-color: $accent;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto;
+  }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner-sm {
+  display: inline-block;
+  width: 14px; height: 14px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}

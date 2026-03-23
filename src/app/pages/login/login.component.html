@@ -1,0 +1,85 @@
+<div class="login-wrapper">
+  <!-- Arrière-plan -->
+  <div class="login-bg">
+    <div class="bg-grid"></div>
+    <div class="bg-glow"></div>
+  </div>
+
+  <!-- Carte -->
+  <div class="login-card slide-in">
+    <!-- En-tête -->
+    <div class="login-header">
+      <div class="login-logo">
+        <i class="bi bi-gear-wide-connected"></i>
+      </div>
+      <h1>Système GMAO</h1>
+      <p>Gestion intelligente de la maintenance</p>
+    </div>
+
+    <!-- Erreur -->
+    <div class="alert-gmao danger" *ngIf="error">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      {{ error }}
+    </div>
+
+    <!-- Formulaire -->
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+      <div class="form-group">
+        <label class="form-label">Adresse email</label>
+        <div class="input-wrapper">
+          <i class="bi bi-envelope-fill input-icon"></i>
+          <input
+            type="email"
+            formControlName="email"
+            class="form-control"
+            placeholder="votre@email.com"
+            [class.is-invalid]="loginForm.get('email')?.touched && loginForm.get('email')?.invalid" />
+        </div>
+        <div class="invalid-msg" *ngIf="loginForm.get('email')?.touched && loginForm.get('email')?.invalid">
+          Veuillez entrer une adresse email valide
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Mot de passe</label>
+        <div class="input-wrapper">
+          <i class="bi bi-lock-fill input-icon"></i>
+          <input
+            [type]="showPassword ? 'text' : 'password'"
+            formControlName="password"
+            class="form-control"
+            placeholder="••••••••"
+            [class.is-invalid]="loginForm.get('password')?.touched && loginForm.get('password')?.invalid" />
+          <button type="button" class="toggle-pass" (click)="showPassword = !showPassword">
+            <i class="bi" [class.bi-eye]="!showPassword" [class.bi-eye-slash]="showPassword"></i>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-login" [disabled]="loading || loginForm.invalid">
+        <span *ngIf="!loading">
+          <i class="bi bi-box-arrow-in-right"></i> Se connecter
+        </span>
+        <span *ngIf="loading">
+          <span class="spinner"></span> Authentification...
+        </span>
+      </button>
+    </form>
+
+    <!-- Identifiants de démonstration -->
+    <div class="demo-section">
+      <div class="demo-title">Accès rapide démo</div>
+      <div class="demo-btns">
+        <button class="demo-btn admin" (click)="fillDemo('admin')">
+          <i class="bi bi-shield-fill"></i> Admin
+        </button>
+        <button class="demo-btn responsable" (click)="fillDemo('responsable')">
+          <i class="bi bi-person-badge-fill"></i> Responsable
+        </button>
+        <button class="demo-btn tech" (click)="fillDemo('technician')">
+          <i class="bi bi-tools"></i> Technicien
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

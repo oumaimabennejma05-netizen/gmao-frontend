@@ -1,0 +1,167 @@
+<!-- ========================= -->
+<!-- NOUVELLE ALERTE TÂCHE POUR TECHNICIEN -->
+<!-- ========================= -->
+<div *ngIf="showNewTaskAlert" class="tech-task-alert">
+  <i class="bi bi-bell-fill"></i>
+  Nouvelle tâche assignée : <strong>{{ newTaskTitle }}</strong>
+  <span class="priority-badge" [class]="getPriorityClass(newTaskPriority)">
+    {{ getPriorityLabel(newTaskPriority) }}
+  </span>
+</div>
+
+<!-- ========================= -->
+<!-- En-tête de page -->
+<!-- ========================= -->
+<div class="page-header">
+  <div>
+    <h1><i class="bi bi-check2-square"></i> Gestion des tâches</h1>
+    <p>Créer, assigner et suivre les tâches de maintenance</p>
+  </div>
+  <button class="btn-gmao primary" (click)="openCreate()" *ngIf="canCreateTask()">
+    <i class="bi bi-plus-circle-fill"></i> Nouvelle tâche
+  </button> 
+</div>
+<!--<p style="color:red">Rôle : {{ authService.currentUser?.role }}</p>-->
+<!-- Alertes succès / erreur -->
+<div class="alert-gmao success" *ngIf="success"><i class="bi bi-check-circle-fill"></i> {{ success }}</div>
+<div class="alert-gmao danger" *ngIf="error"><i class="bi bi-exclamation-triangle-fill"></i> {{ error }}</div>
+
+<!-- Filtres -->
+<div class="gmao-card filters-card">
+  <div class="filters-row">
+    <div class="search-box">
+      <i class="bi bi-search"></i>
+      <input type="text" [(ngModel)]="searchTerm" placeholder="Rechercher des tâches..." class="form-control">
+    </div>
+    <select [(ngModel)]="filterStatus" class="form-select filter-select">
+      <option value="">Tous les statuts</option>
+      <option *ngFor="let s of allStatuses" [value]="s">{{ getStatusLabel(s) }}</option>
+    </select>
+    <select [(ngModel)]="filterPriority" class="form-select filter-select">
+      <option value="">Toutes priorités</option>
+      <option *ngFor="let p of priorities" [value]="p">{{ getPriorityLabel(p) }}</option>
+    </select>
+    <span class="result-count">{{ filteredTasks.length }} tâches</span>
+  </div>
+</div>
+
+<!-- Bannière d'alerte d'approbation pour RESPONSABLE -->
+<div class="alert-gmao warning" *ngIf="isResponsable() && (tasks | json).includes('PENDING_APPROVAL')">
+  <i class="bi bi-bell-fill"></i>
+  Des tâches attendent votre approbation — consultez le statut <strong>En attente d'approbation</strong> ci-dessous.
+</div>
+
+<!-- Chargement -->
+<div class="loading-state" *ngIf="loading"><div class="loading-spinner"></div></div>
+
+<!-- Tableau des tâches -->
+<div class="gmao-card table-card" *ngIf="!loading">
+  <div class="table-responsive">
+    <table class="gmao-table">
+      <thead>
+      <tr>
+        <th>Tâche</th>
+        <th>Machine</th>
+        <th>Technicien</th>
+        <th>Priorité</th>
+        <th>Statut</th>
+        <th>Date d'échéance</th>
+        <th>Actions</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr *ngFor="let task of filteredTasks" class="slide-in"
+          [class.row-pending-approval]="task.status === 'PENDING_APPROVAL'">
+        <td>
+          <div class="task-title-cell">
+            <span class="priority-dot" [class]="getPriorityClass(task.priority)"></span>
+            <div>
+              <span class="task-name">{{ task.title }}</span>
+              <span *ngIf="task.description" class="task-desc">
+                  {{ task.description | slice:0:50 }}{{ task.description!.length > 50 ? '...' : '' }}
+              </span>
+            </div>
+          </div>
+        </td>
+        <td>
+          <span *ngIf="task.machineName" class="machine-tag">
+            <i class="bi bi-gear-fill"></i> {{ task.machineName }}
+          </span>
+          <span *ngIf="!task.machineName" class="text-muted">—</span>
+        </td>
+        <td>
+          <span *ngIf="task.technicianName" class="tech-tag">
+            <i class="bi bi-person-fill"></i> {{ task.technicianName }}
+          </span>
+          <span *ngIf="!task.technicianName" class="text-muted unassigned">Non assigné</span>
+        </td>
+        <td>
+          <span class="badge-status" [class]="getPriorityClass(task.priority)">
+            {{ getPriorityLabel(task.priority) }}
+          </span>
+        </td>
+        <td>
+          <!-- Statut approuvé -->
+          <span *ngIf="task.status === 'APPROVED'" class="badge-status approved">
+              <i class="bi bi-check-circle-fill"></i> Approuvé
+          </span>
+
+          <!-- Texte d'attente d'approbation pour les non-Responsable -->
+          <span *ngIf="task.status === 'PENDING_APPROVAL' && !isResponsable()" class="badge-status pending-approval">
+              <i class="bi bi-hourglass-split"></i> En attente d'approbation
+          </span>
+
+          <!-- Menu déroulant pour TECHNICIEN -->
+          <ng-container *ngIf="isTechnician(); else statusText">
+            <select class="status-select"
+                    *ngIf="task.status !== 'APPROVED' && canChangeStatus(task) && !(task.status === 'PENDING_APPROVAL' && !isResponsable())"
+                    [value]="task.status"
+                    (change)="quickStatus(task, $any($event.target).value)">
+              <option *ngFor="let s of getStatusOptions(task)" [value]="s" [selected]="s === task.status">
+                {{ getStatusLabel(s) }}
+              </option>
+              <option *ngIf="task.status === 'PENDING_APPROVAL'" [value]="task.status" selected>
+                En attente d'approbation
+              </option>
+            </select>
+          </ng-container>
+
+          <!-- Texte de statut pour les autres utilisateurs -->
+          <ng-template #statusText>
+            <span *ngIf="task.status !== 'APPROVED' && task.status !== 'PENDING_APPROVAL'" class="badge-status" [class]="getStatusClass(task.status)">
+                {{ getStatusLabel(task.status) }}
+            </span>
+          </ng-template>
+        </td>
+        <td>
+          <span *ngIf="task.dueDate"
+                [class.overdue]="task.dueDate < today && task.status !== 'COMPLETED' && task.status !== 'APPROVED'">
+            {{ task.dueDate | date:'dd MMM yyyy' }}
+          </span>
+          <span *ngIf="!task.dueDate" class="text-muted">—</span>
+        </td>
+        <td>
+          <div class="action-btns">
+            <button class="btn-icon approve-btn" (click)="approveTask(task)"
+                    *ngIf="canApprove(task)" title="Approuver et remettre la machine en service">
+              <i class="bi bi-check2-circle"></i>
+            </button>
+            <button class="btn-icon history" (click)="openHistory(task)" title="Historique">
+              <i class="bi bi-clock-history"></i>
+            </button>
+            <button class="btn-icon edit" (click)="openEdit(task)" *ngIf="canEditTask()" title="Modifier">
+              <i class="bi bi-pencil-fill"></i>
+            </button>
+            <button class="btn-icon delete" (click)="openDeleteModal(task)" *ngIf="isAdmin()" title="Supprimer">
+              <i class="bi bi-trash-fill"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+      <tr *ngIf="filteredTasks.length === 0">
+        <td colspan="7" class="empty-row"><i class="bi bi-inbox"></i> Aucune tâche trouvée</td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,180 @@
+<div class="page-header">
+  <div>
+    <h1><i class="bi bi-people-fill"></i> Gestion des utilisateurs</h1>
+    <p>Gérez les utilisateurs du système, les rôles et les permissions</p>
+  </div>
+  <button class="btn-gmao primary" (click)="openCreate()">
+    <i class="bi bi-person-plus-fill"></i> Ajouter un utilisateur
+  </button>
+</div>
+
+<!-- Alertes -->
+<div class="alert-gmao success" *ngIf="success">
+  <i class="bi bi-check-circle-fill"></i> {{ success }}
+</div>
+<div class="alert-gmao danger" *ngIf="error">
+  <i class="bi bi-exclamation-triangle-fill"></i> {{ error }}
+</div>
+
+<!-- Filtres -->
+<div class="gmao-card filters-card">
+  <div class="filters-row">
+    <div class="search-box">
+      <i class="bi bi-search"></i>
+      <input type="text" [(ngModel)]="searchTerm" placeholder="Rechercher par nom ou email..." class="form-control">
+    </div>
+    <select [(ngModel)]="filterRole" class="form-select role-filter">
+      <option value="">Tous les rôles</option>
+      <option *ngFor="let r of roles" [value]="r">{{ r }}</option>
+    </select>
+    <span class="result-count">{{ filteredUsers.length }} utilisateurs</span>
+  </div>
+</div>
+
+<!-- Chargement -->
+<div class="loading-state" *ngIf="loading">
+  <div class="loading-spinner"></div>
+</div>
+
+<!-- Tableau -->
+<div class="gmao-card table-card" *ngIf="!loading">
+  <div class="table-responsive">
+    <table class="gmao-table">
+      <thead>
+      <tr>
+        <th>#</th>
+        <th>Utilisateur</th>
+        <th>Email</th>
+        <th>Rôle</th>
+        <th>Numéro d'identification</th>
+        <th>Adresse</th>
+        <th>Actions</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr *ngFor="let user of filteredUsers; let i = index" class="slide-in">
+        <td>{{ i + 1 }}</td>
+        <td>
+          <div class="user-cell">
+            <div class="user-avatar-sm">{{ user.name.charAt(0) }}</div>
+            <span>{{ user.name }}</span>
+          </div>
+        </td>
+        <td>{{ user.email }}</td>
+        <td>
+            <span class="role-badge" [class]="getRoleBadge(user.role)">
+              <i class="bi" [class]="getRoleIcon(user.role)"></i>
+              {{ user.role }}
+            </span>
+        </td>
+        <td>{{ user.idNumber || '—' }}</td>
+        <td>{{ user.address || '—' }}</td>
+        <td>
+          <div class="action-btns">
+            <button class="btn-icon edit" (click)="openEdit(user)" title="Modifier">
+              <i class="bi bi-pencil-fill"></i>
+            </button>
+            <button class="btn-icon delete" (click)="delete(user)" title="Supprimer">
+              <i class="bi bi-trash-fill"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+      <tr *ngIf="filteredUsers.length === 0">
+        <td colspan="7" class="text-center empty-row">
+          <i class="bi bi-inbox"></i> Aucun utilisateur trouvé
+        </td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-backdrop-dark" *ngIf="showModal" (click)="closeModal()">
+  <div class="modal-gmao" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>{{ editingUser ? 'Modifier l\'utilisateur' : 'Créer un nouvel utilisateur' }}</h3>
+      <button class="close-btn" (click)="closeModal()">×</button>
+    </div>
+
+    <div class="alert-gmao danger" *ngIf="error">
+      <i class="bi bi-exclamation-triangle-fill"></i> {{ error }}
+    </div>
+
+    <form [formGroup]="userForm" (ngSubmit)="save()">
+      <div class="row g-3">
+        <div class="col-12">
+          <label class="form-label">Nom complet *</label>
+          <input type="text" formControlName="name" class="form-control" placeholder="Entrez le nom complet">
+          <div class="text-danger mt-1" *ngIf="userForm.get('name')?.touched && userForm.get('name')?.invalid">
+            Le nom est requis
+          </div>
+        </div>
+
+        <div class="col-12">
+          <label class="form-label">Adresse email *</label>
+          <input type="email" formControlName="email" class="form-control" placeholder="email@entreprise.com">
+          <div class="text-danger mt-1" *ngIf="userForm.get('email')?.touched && userForm.get('email')?.invalid">
+            <span *ngIf="userForm.get('email')?.errors?.['required']">L'email est requis</span>
+            <span *ngIf="userForm.get('email')?.errors?.['email']">L'email doit contenir &#64; et être valide</span>
+          </div>
+        </div>
+
+        <div class="col-12">
+          <label class="form-label">Mot de passe {{ editingUser ? '(laisser vide pour conserver)' : '*' }}</label>
+          <input type="password" formControlName="password" class="form-control" placeholder="••••••••">
+          <div class="text-danger mt-1" *ngIf="userForm.get('password')?.touched && userForm.get('password')?.invalid">
+            <span *ngIf="userForm.get('password')?.errors?.['required']">Le mot de passe est requis</span>
+            <span *ngIf="userForm.get('password')?.errors?.['minlength']">Le mot de passe doit contenir au moins 6 caractères</span>
+            <span *ngIf="userForm.get('password')?.errors?.['passwordInvalid']">Le mot de passe doit contenir des lettres et des chiffres</span>
+          </div>
+        </div>
+
+        <div class="col-12">
+          <label class="form-label">Rôle *</label>
+          <select formControlName="role" class="form-select">
+            <option *ngFor="let r of roles" [value]="r">{{ r }}</option>
+          </select>
+        </div>
+
+        <div class="col-6">
+              <label class="form-label">Numéro d'identification</label>
+              <input type="text" formControlName="idNumber" class="form-control"
+                    placeholder="ID employé" maxlength="8"
+                    (keypress)="preventNonNumeric($event)">
+              <div class="text-danger mt-1" *ngIf="userForm.get('idNumber')?.touched && userForm.get('idNumber')?.invalid">
+                <span *ngIf="userForm.get('idNumber')?.errors?.['required']">
+                  Le numéro d'identification est requis
+                </span>
+                <span *ngIf="userForm.get('idNumber')?.errors?.['invalidId']">
+                  Le numéro d'identification doit comporter exactement 8 chiffres
+                </span>
+                <span *ngIf="userForm.get('idNumber')?.errors?.['duplicateId']">
+                  <i class="bi bi-exclamation-triangle-fill"></i> 
+                  Ce numéro d'identification existe déjà. Veuillez en choisir un autre.
+                </span>
+              </div>
+            </div>
+
+        <div class="col-6">
+          <label class="form-label">URL de la photo de profil</label>
+          <input type="text" formControlName="profilePicture" class="form-control" placeholder="https://...">
+        </div>
+
+        <div class="col-12">
+          <label class="form-label">Adresse</label>
+          <input type="text" formControlName="address" class="form-control" placeholder="Rue, Ville">
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-gmao outline" (click)="closeModal()">Annuler</button>
+        <button type="submit" class="btn-gmao primary" [disabled]="saving || userForm.invalid">
+          <span *ngIf="!saving"><i class="bi bi-save-fill"></i> {{ editingUser ? 'Modifier' : 'Créer' }}</span>
+          <span *ngIf="saving"><span class="spinner-sm"></span> Enregistrement...</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
